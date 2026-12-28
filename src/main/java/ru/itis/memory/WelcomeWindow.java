@@ -33,7 +33,6 @@ public class WelcomeWindow extends Application {
                 new Thread(() -> new MemoryServer().start()).start();
                 hostButton.setDisable(true);
             }
-            // Небольшая пауза, чтобы ServerSocket успел открыться
             try {
                 Thread.sleep(150);
             } catch (InterruptedException ignored) {

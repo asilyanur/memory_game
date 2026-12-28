@@ -15,7 +15,7 @@ public class MemoryServer {
     private int firstCardIndex = -1;
     private int score1 = 0;
     private int score2 = 0;
-    private boolean isLocked = false; // Блокировка ввода на 0.9 сек при ошибке
+    private boolean isLocked = false;
 
     public void start() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
@@ -50,23 +50,19 @@ public class MemoryServer {
         firstCardIndex = -1;
         isLocked = false;
 
-        // Подсказка в консоль сервера для быстрой демонстрации на сдаче
         System.out.println("[SERVER] Новая игра! Раскладка (3x4): " + board);
 
-        // Сообщение 1: START:playerId:isYourTurn
         players.get(0).send("START:1:true");
         players.get(1).send("START:2:false");
     }
 
     private synchronized void handleFlip(int playerId, int cardIndex) {
-        // Защита от некорректных ходов и читерства
         if (isLocked || playerId != currentTurn) return;
         if (cardIndex < 0 || cardIndex >= 12) return;
         if (matched[cardIndex] || cardIndex == firstCardIndex) return;
 
         int imageId = board.get(cardIndex);
 
-        // Сообщение 2: FLIP:cardIndex:imageId (запускает анимацию переворота у обоих игроков)
         broadcast("FLIP:" + cardIndex + ":" + imageId);
 
         if (firstCardIndex == -1) {
@@ -85,19 +81,15 @@ public class MemoryServer {
                 if (currentTurn == 1) score1++;
                 else score2++;
 
-                // Сообщение 3: RESULT:isMatch:idx1:idx2:score1:score2:nextTurn
                 broadcast("RESULT:true:" + firstIdx + ":" + secondIdx + ":" + score1 + ":" + score2 + ":" + currentTurn);
                 isLocked = false;
 
-                // Проверка окончания игры (все 6 пар найдены)
                 if (score1 + score2 == 6) {
                     int winner = (score1 > score2) ? 1 : (score2 > score1 ? 2 : 0);
-                    // Сообщение 4: GAME_OVER:winnerId:score1:score2
                     broadcast("GAME_OVER:" + winner + ":" + score1 + ":" + score2);
                 }
             } else {
                 int nextTurn = (currentTurn == 1) ? 2 : 1;
-                // Задержка 900 мс, чтобы игроки успели запомнить несовпавшие карточки
                 new Thread(() -> {
                     try {
                         Thread.sleep(900);
